@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CrimeWatch — Geo-Spatial Crime Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: #1e2530;
+    --accent: #e63946;
+    --accent2: #f4a261;
+    --accent3: #2ec4b6;
+    --text: #e8eaf0;
+    --text2: #7a8494;
+    --text3: #4a5568;
+    --green: #06d6a0;
+    --yellow: #ffd166;
+    --red: #ef476f;
+    --blue: #118ab2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .logo h1 { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  .logo p { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; margin-top: 4px; }
+
+  .nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+
+  .nav-section {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(230,57,70,0.08); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .status-bar {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .main { margin-left: 240px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .page-title { font-size: 18px; font-weight: 800; color: var(--text); }
+  .page-sub { font-size: 12px; color: var(--text2); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #c62d3a; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text3); }
+  .btn-danger { background: rgba(239,71,111,0.15); color: var(--red); border: 1px solid rgba(239,71,111,0.3); }
+  .btn-danger:hover { background: rgba(239,71,111,0.25); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* inline "create new" toggle button */
+  .btn-new {
+    background: rgba(46,196,182,0.1);
+    color: var(--accent3);
+    border: 1px solid rgba(46,196,182,0.3);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .btn-new:hover { background: rgba(46,196,182,0.2); }
+
+  /* new-entry inline block */
+  .new-entry-block {
+    display: none;
+    background: rgba(46,196,182,0.05);
+    border: 1px solid rgba(46,196,182,0.2);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-top: 6px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .new-entry-block.open { display: flex; }
+
+  .content { padding: 24px 28px; flex: 1; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.red::before { background: var(--red); }
+  .stat-card.yellow::before { background: var(--yellow); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before { background: var(--blue); }
+
+  .stat-icon { font-size: 28px; margin-bottom: 12px; }
+  .stat-num { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 12px; color: var(--text2); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .bar-label { width: 100px; color: var(--text2); font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .bar-val { width: 30px; text-align: right; color: var(--text); font-weight: 700; font-size: 11px; }
+
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .table-title { font-size: 14px; font-weight: 800; color: var(--text); }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+
+  .search-box input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    width: 180px;
+  }
+
+  .search-box input::placeholder { color: var(--text3); }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td { padding: 12px 16px; font-size: 13px; color: var(--text); vertical-align: middle; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .badge-high { background: rgba(239,71,111,0.15); color: var(--red); }
+  .badge-medium { background: rgba(255,209,102,0.15); color: var(--yellow); }
+  .badge-low { background: rgba(6,214,160,0.15); color: var(--green); }
+  .badge-active { background: rgba(6,214,160,0.15); color: var(--green); }
+  .badge-pending { background: rgba(255,209,102,0.15); color: var(--yellow); }
+  .badge-closed { background: rgba(122,132,148,0.15); color: var(--text2); }
+
+  .action-btns { display: flex; gap: 6px; }
+
+  .empty-state { text-align: center; padding: 48px; color: var(--text3); font-size: 13px; }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 600px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+
+  .modal-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title { font-size: 16px; font-weight: 800; color: var(--text); }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text2);
+    background: none;
+    border: none;
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: var(--surface2); }
+
+  .modal-body { padding: 20px 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; }
+  select option { background: var(--surface2); }
+
+  /* hint text under new-entry fields */
+  .hint { font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .text-muted { color: var(--text2); }
+  .text-sm { font-size: 12px; }
+  .recent-table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-badge">🔴 Live</div>
+    <h1>CrimeWatch</h1>
+    <p>Crime Analysis DB v1.0</p>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-section">Core Records</div>
+    <div class="nav-item" data-page="crimes"><span class="nav-icon">🔴</span> Crimes</div>
+    <div class="nav-item" data-page="suspects"><span class="nav-icon">🕵️</span> Suspects</div>
+    <div class="nav-item" data-page="victims"><span class="nav-icon">🧑</span> Victims</div>
+    <div class="nav-item" data-page="witnesses"><span class="nav-icon">👁️</span> Witnesses</div>
+    <div class="nav-section">Infrastructure</div>
+    <div class="nav-item" data-page="officers"><span class="nav-icon">👮</span> Officers</div>
+    <div class="nav-item" data-page="stations"><span class="nav-icon">🏢</span> Police Stations</div>
+    <div class="nav-item" data-page="assignments"><span class="nav-icon">📋</span> Assignments</div>
+    <div class="nav-section">Reference</div>
+    <div class="nav-item" data-page="locations"><span class="nav-icon">📍</span> Locations</div>
+    <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span> Categories</div>
+    <div class="nav-item" data-page="laws"><span class="nav-icon">⚖️</span> Laws</div>
+  </nav>
+  <div class="status-bar">
+    <span class="status-dot"></span>
+    <span class="mono" id="db-status">Connected to DB</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-sub" id="topbar-sub">Geo-Spatial Crime Pattern Analysis</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="refreshCurrent()">🔄 Refresh</button>
+      <button class="btn btn-primary" id="add-btn" onclick="openAddModal()">+ Add Record</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card red"><div class="stat-icon">🔴</div><div class="stat-num" id="stat-crimes">—</div><div class="stat-label">Total Crimes</div></div>
+        <div class="stat-card yellow"><div class="stat-icon">🕵️</div><div class="stat-num" id="stat-suspects">—</div><div class="stat-label">Suspects</div></div>
+        <div class="stat-card blue"><div class="stat-icon">👮</div><div class="stat-num" id="stat-officers">—</div><div class="stat-label">Officers</div></div>
+        <div class="stat-card green"><div class="stat-icon">📋</div><div class="stat-num" id="stat-assignments">—</div><div class="stat-label">Assignments</div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card"><div class="chart-title">Crimes by Category</div><div class="bar-chart" id="chart-category"></div></div>
+        <div class="chart-card"><div class="chart-title">Crimes by Severity</div><div class="bar-chart" id="chart-severity"></div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Recent Crimes</div></div>
+        <div class="recent-table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Date</th><th>Severity</th><th>Location</th><th>Category</th></tr></thead>
+            <tbody id="recent-crimes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRIMES -->
+    <div class="page" id="page-crimes">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">All Crimes</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search crimes..." oninput="filterTable(this, 'crimes-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Date</th><th>Time</th><th>Severity</th><th>Location</th><th>Category</th><th>Description</th><th>Actions</th></tr></thead>
+            <tbody id="crimes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUSPECTS -->
+    <div class="page" id="page-suspects">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Suspects</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search suspects..." oninput="filterTable(this, 'suspects-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Gender</th><th>Age</th><th>Contact</th><th>Criminal History</th><th>Actions</th></tr></thead>
+            <tbody id="suspects-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTIMS -->
+    <div class="page" id="page-victims">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Victims</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search victims..." oninput="filterTable(this, 'victims-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Gender</th><th>Age</th><th>Contact</th><th>Actions</th></tr></thead>
+            <tbody id="victims-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WITNESSES -->
+    <div class="page" id="page-witnesses">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Witnesses</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search witnesses..." oninput="filterTable(this, 'witnesses-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Statement Summary</th><th>Actions</th></tr></thead>
+            <tbody id="witnesses-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFICERS -->
+    <div class="page" id="page-officers">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Officers</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search officers..." oninput="filterTable(this, 'officers-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Rank</th><th>Badge</th><th>Contact</th><th>Station</th><th>Actions</th></tr></thead>
+            <tbody id="officers-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATIONS -->
+    <div class="page" id="page-stations">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Police Stations</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search stations..." oninput="filterTable(this, 'stations-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Station Name</th><th>Address</th><th>Contact</th><th>Actions</th></tr></thead>
+            <tbody id="stations-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSIGNMENTS -->
+    <div class="page" id="page-assignments">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Assignments</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search assignments..." oninput="filterTable(this, 'assignments-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Crime</th><th>Officer</th><th>Assigned Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="assignments-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATIONS -->
+    <div class="page" id="page-locations">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Locations</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search locations..." oninput="filterTable(this, 'locations-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Address</th><th>Neighborhood</th><th>Zone</th><th>Latitude</th><th>Longitude</th><th>Actions</th></tr></thead>
+            <tbody id="locations-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="page" id="page-categories">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Categories</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search categories..." oninput="filterTable(this, 'categories-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Category Name</th><th>Description</th><th>Actions</th></tr></thead>
+            <tbody id="categories-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAWS -->
+    <div class="page" id="page-laws">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Laws &amp; Sections</div>
+          <div class="search-box">🔍 <input type="text" placeholder="Search laws..." oninput="filterTable(this, 'laws-body')"/></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Section Number</th><th>Description</th><th>Actions</th></tr></thead>
+            <tbody id="laws-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-title">Add Record</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveRecord()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000/api';
+let currentPage = 'dashboard';
+let editingId = null;
+let state = { locations: [], categories: [], stations: [], officers: [], crimes: [] };
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.page));
+});
+
+function navigate(page) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  const titles = {
+    dashboard: ['Dashboard','Overview & Statistics'],
+    crimes: ['Crimes','All reported crime incidents'],
+    suspects: ['Suspects','Known suspects on record'],
+    victims: ['Victims','Victims registered in the system'],
+    witnesses: ['Witnesses','Witness records & statements'],
+    officers: ['Officers','Law enforcement personnel'],
+    stations: ['Police Stations','Station registry'],
+    assignments: ['Assignments','Officer-to-crime assignments'],
+    locations: ['Locations','Geotagged crime locations'],
+    categories: ['Categories','Crime category classification'],
+    laws: ['Laws','Applicable laws & IPC sections'],
+  };
+  document.getElementById('topbar-title').textContent = titles[page][0];
+  document.getElementById('topbar-sub').textContent = titles[page][1];
+  currentPage = page;
+  loadPage(page);
+}
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+async function api(path, opts) {
+  try {
+    const r = await fetch(API + path, opts);
+    return await r.json();
+  } catch(e) {
+    document.getElementById('db-status').textContent = 'Connection failed';
+    showToast('Cannot connect to backend. Is server running?', 'error');
+    return null;
+  }
+}
+
+async function loadPage(page) {
+  if (page === 'dashboard') { loadDashboard(); return; }
+  const data = await api(`/${page}`);
+  if (!data) return;
+  if (['locations','categories','stations','officers','crimes'].includes(page)) state[page] = data;
+  const renderers = { crimes:renderCrimes, suspects:renderSuspects, victims:renderVictims,
+    witnesses:renderWitnesses, officers:renderOfficers, stations:renderStations,
+    assignments:renderAssignments, locations:renderLocations, categories:renderCategories, laws:renderLaws };
+  if (renderers[page]) renderers[page](data);
+}
+
+async function refreshCurrent() { loadPage(currentPage); showToast('Refreshed!','success'); }
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [crimes, suspects, officers, assignments] = await Promise.all([
+    api('/crimes'), api('/suspects'), api('/officers'), api('/assignments')
+  ]);
+  if (!crimes) return;
+  document.getElementById('stat-crimes').textContent = crimes.length;
+  document.getElementById('stat-suspects').textContent = suspects ? suspects.length : '—';
+  document.getElementById('stat-officers').textContent = officers ? officers.length : '—';
+  document.getElementById('stat-assignments').textContent = assignments ? assignments.length : '—';
+
+  const catMap = {};
+  crimes.forEach(c => { catMap[c.category_name||'Unknown'] = (catMap[c.category_name||'Unknown']||0)+1; });
+  const catMax = Math.max(...Object.values(catMap), 1);
+  const colors = ['#ef476f','#ffd166','#06d6a0','#118ab2','#e63946'];
+  document.getElementById('chart-category').innerHTML = Object.entries(catMap).map(([k,v],i) =>
+    `<div class="bar-row"><div class="bar-label">${k}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${v/catMax*100}%;background:${colors[i%colors.length]}"></div></div>
+    <div class="bar-val">${v}</div></div>`).join('');
+
+  const sevMap = {High:0,Medium:0,Low:0};
+  crimes.forEach(c => { if (sevMap[c.severity]!==undefined) sevMap[c.severity]++; });
+  const sevColors = {High:'#ef476f',Medium:'#ffd166',Low:'#06d6a0'};
+  const sevMax = Math.max(...Object.values(sevMap),1);
+  document.getElementById('chart-severity').innerHTML = Object.entries(sevMap).map(([k,v]) =>
+    `<div class="bar-row"><div class="bar-label">${k}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${v/sevMax*100}%;background:${sevColors[k]}"></div></div>
+    <div class="bar-val">${v}</div></div>`).join('');
+
+  document.getElementById('recent-crimes-body').innerHTML = crimes.slice(0,8).map(c =>
+    `<tr>
+      <td class="mono text-muted">#${c.crime_id}</td>
+      <td><strong>${c.crime_type}</strong></td>
+      <td class="mono text-sm">${c.date?c.date.split('T')[0]:'—'}</td>
+      <td>${severityBadge(c.severity)}</td>
+      <td class="text-muted text-sm">${c.address||'—'}</td>
+      <td class="text-muted text-sm">${c.category_name||'—'}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty-state">No crimes recorded</td></tr>';
+}
+
+// ─── RENDERERS ────────────────────────────────────────────────────────────────
+function severityBadge(s) { if(!s)return'—'; return `<span class="badge badge-${s.toLowerCase()}">${s}</span>`; }
+function statusBadge(s) { if(!s)return'—'; return `<span class="badge badge-${s.toLowerCase()}">${s}</span>`; }
+function actionBtns(id) {
+  return `<div class="action-btns">
+    <button class="btn btn-ghost btn-sm" onclick="openEditModal(${id})">✏️ Edit</button>
+    <button class="btn btn-danger btn-sm" onclick="deleteRecord(${id})">🗑️</button>
+  </div>`;
+}
+function truncate(s, n=50) { return s&&s.length>n?s.slice(0,n)+'…':(s||'—'); }
+
+function renderCrimes(data) {
+  document.getElementById('crimes-body').innerHTML = data.length ? data.map(c =>
+    `<tr>
+      <td class="mono text-muted">#${c.crime_id}</td>
+      <td><strong>${c.crime_type}</strong></td>
+      <td class="mono text-sm">${c.date?c.date.split('T')[0]:'—'}</td>
+      <td class="mono text-sm">${c.time||'—'}</td>
+      <td>${severityBadge(c.severity)}</td>
+      <td class="text-muted text-sm">${c.address||c.location_id||'—'}</td>
+      <td class="text-muted text-sm">${c.category_name||'—'}</td>
+      <td class="text-muted text-sm">${truncate(c.description)}</td>
+      <td>${actionBtns(c.crime_id)}</td>
+    </tr>`).join('') : emptyRow(9);
+}
+
+function renderSuspects(data) {
+  document.getElementById('suspects-body').innerHTML = data.length ? data.map(s =>
+    `<tr>
+      <td class="mono text-muted">#${s.suspect_id}</td>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.gender||'—'}</td><td>${s.age||'—'}</td>
+      <td class="mono text-sm">${s.contact||'—'}</td>
+      <td class="text-muted text-sm">${truncate(s.criminal_history)}</td>
+      <td>${actionBtns(s.suspect_id)}</td>
+    </tr>`).join('') : emptyRow(7);
+}
+
+function renderVictims(data) {
+  document.getElementById('victims-body').innerHTML = data.length ? data.map(v =>
+    `<tr>
+      <td class="mono text-muted">#${v.victim_id}</td>
+      <td><strong>${v.name}</strong></td>
+      <td>${v.gender||'—'}</td><td>${v.age||'—'}</td>
+      <td class="mono text-sm">${v.contact||'—'}</td>
+      <td>${actionBtns(v.victim_id)}</td>
+    </tr>`).join('') : emptyRow(6);
+}
+
+function renderWitnesses(data) {
+  document.getElementById('witnesses-body').innerHTML = data.length ? data.map(w =>
+    `<tr>
+      <td class="mono text-muted">#${w.witness_id}</td>
+      <td><strong>${w.name}</strong></td>
+      <td class="mono text-sm">${w.contact||'—'}</td>
+      <td class="text-muted text-sm">${truncate(w.statement_summary,80)}</td>
+      <td>${actionBtns(w.witness_id)}</td>
+    </tr>`).join('') : emptyRow(5);
+}
+
+function renderOfficers(data) {
+  document.getElementById('officers-body').innerHTML = data.length ? data.map(o =>
+    `<tr>
+      <td class="mono text-muted">#${o.officer_id}</td>
+      <td><strong>${o.name}</strong></td>
+      <td>${o.rank||'—'}</td>
+      <td class="mono">${o.badge_number||'—'}</td>
+      <td class="mono text-sm">${o.contact||'—'}</td>
+      <td class="text-muted text-sm">${o.station_name||'—'}</td>
+      <td>${actionBtns(o.officer_id)}</td>
+    </tr>`).join('') : emptyRow(7);
+}
+
+function renderStations(data) {
+  document.getElementById('stations-body').innerHTML = data.length ? data.map(s =>
+    `<tr>
+      <td class="mono text-muted">#${s.station_id}</td>
+      <td><strong>${s.station_name}</strong></td>
+      <td class="text-muted text-sm">${s.address||'—'}</td>
+      <td class="mono text-sm">${s.contact||'—'}</td>
+      <td>${actionBtns(s.station_id)}</td>
+    </tr>`).join('') : emptyRow(5);
+}
+
+function renderAssignments(data) {
+  document.getElementById('assignments-body').innerHTML = data.length ? data.map(a =>
+    `<tr>
+      <td class="mono text-muted">#${a.assignment_id}</td>
+      <td class="text-sm">${a.crime_type||'#'+a.crime_id}</td>
+      <td>${a.officer_name||'#'+a.officer_id}</td>
+      <td class="mono text-sm">${a.assigned_date?a.assigned_date.split('T')[0]:'—'}</td>
+      <td>${statusBadge(a.status)}</td>
+      <td>${actionBtns(a.assignment_id)}</td>
+    </tr>`).join('') : emptyRow(6);
+}
+
+function renderLocations(data) {
+  document.getElementById('locations-body').innerHTML = data.length ? data.map(l =>
+    `<tr>
+      <td class="mono text-muted">#${l.location_id}</td>
+      <td><strong>${l.address}</strong></td>
+      <td>${l.neighborhood||'—'}</td>
+      <td>${l.zone_classification||'—'}</td>
+      <td class="mono text-sm">${l.latitude||'—'}</td>
+      <td class="mono text-sm">${l.longitude||'—'}</td>
+      <td>${actionBtns(l.location_id)}</td>
+    </tr>`).join('') : emptyRow(7);
+}
+
+function renderCategories(data) {
+  document.getElementById('categories-body').innerHTML = data.length ? data.map(c =>
+    `<tr>
+      <td class="mono text-muted">#${c.category_id}</td>
+      <td><strong>${c.category_name}</strong></td>
+      <td class="text-muted text-sm">${truncate(c.description,80)}</td>
+      <td>${actionBtns(c.category_id)}</td>
+    </tr>`).join('') : emptyRow(4);
+}
+
+function renderLaws(data) {
+  document.getElementById('laws-body').innerHTML = data.length ? data.map(l =>
+    `<tr>
+      <td class="mono text-muted">#${l.law_id}</td>
+      <td class="mono"><strong>${l.section_number}</strong></td>
+      <td class="text-muted text-sm">${truncate(l.description,100)}</td>
+      <td>${actionBtns(l.law_id)}</td>
+    </tr>`).join('') : emptyRow(4);
+}
+
+function emptyRow(cols) {
+  return `<tr><td colspan="${cols}" class="empty-state"><div class="empty-icon">📭</div>No records found</td></tr>`;
+}
+
+// ─── FORMS ────────────────────────────────────────────────────────────────────
+// Helper: toggle "create new" block for location/category inside the crimes form
+function toggleNewBlock(type) {
+  const block = document.getElementById(`new-${type}-block`);
+  const btn = document.getElementById(`new-${type}-btn`);
+  const sel = document.getElementById(`f-${type}_id`);
+  const isOpen = block.classList.contains('open');
+  if (isOpen) {
+    block.classList.remove('open');
+    btn.textContent = '+ Create New';
+    sel.disabled = false;
+  } else {
+    block.classList.add('open');
+    btn.textContent = '✕ Cancel';
+    sel.disabled = true;
+    sel.value = '';
+  }
+}
+
+const forms = {
+  crimes: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Crime Type</label><input id="f-crime_type" value="${d.crime_type||''}" placeholder="e.g. Theft"/></div>
+    <div class="form-group"><label>Severity</label><select id="f-severity">
+      ${['Low','Medium','High'].map(s=>`<option ${d.severity===s?'selected':''}>${s}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Date</label><input id="f-date" type="date" value="${d.date?d.date.split('T')[0]:''}"/></div>
+    <div class="form-group"><label>Time</label><input id="f-time" type="time" value="${d.time||''}"/></div>
+
+    <div class="form-group full">
+      <div class="form-group-header">
+        <label>Location</label>
+        <button type="button" class="btn-new" id="new-location-btn" onclick="toggleNewBlock('location')">+ Create New</button>
+      </div>
+      <select id="f-location_id">
+        <option value="">— Select existing location —</option>
+        ${state.locations.map(l=>`<option value="${l.location_id}" ${d.location_id==l.location_id?'selected':''}>${l.address}</option>`).join('')}
+      </select>
+      <div class="new-entry-block" id="new-location-block">
+        <span class="hint">New location will be saved before the crime record.</span>
+        <input id="nl-address" placeholder="Address *" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="nl-neighborhood" placeholder="Neighborhood"/>
+          <select id="nl-zone">
+            <option value="">Zone (optional)</option>
+            ${['Residential','Commercial','Industrial','Heritage','Educational'].map(z=>`<option>${z}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="nl-lat" type="number" step="any" placeholder="Latitude"/>
+          <input id="nl-lng" type="number" step="any" placeholder="Longitude"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group full">
+      <div class="form-group-header">
+        <label>Category</label>
+        <button type="button" class="btn-new" id="new-category-btn" onclick="toggleNewBlock('category')">+ Create New</button>
+      </div>
+      <select id="f-category_id">
+        <option value="">— Select existing category —</option>
+        ${state.categories.map(c=>`<option value="${c.category_id}" ${d.category_id==c.category_id?'selected':''}>${c.category_name}</option>`).join('')}
+      </select>
+      <div class="new-entry-block" id="new-category-block">
+        <span class="hint">New category will be saved before the crime record.</span>
+        <input id="nc-name" placeholder="Category name *"/>
+        <textarea id="nc-desc" placeholder="Description (optional)" style="min-height:50px"></textarea>
+      </div>
+    </div>
+
+    <div class="form-group full"><label>Description</label><textarea id="f-description">${d.description||''}</textarea></div>
+  </div>`,
+
+  suspects: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Name</label><input id="f-name" value="${d.name||''}" placeholder="Full name"/></div>
+    <div class="form-group"><label>Gender</label><select id="f-gender">
+      ${['Male','Female','Other'].map(g=>`<option ${d.gender===g?'selected':''}>${g}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Age</label><input id="f-age" type="number" value="${d.age||''}" placeholder="Age"/></div>
+    <div class="form-group"><label>Contact</label><input id="f-contact" value="${d.contact||''}" placeholder="Phone number"/></div>
+    <div class="form-group full"><label>Criminal History</label><textarea id="f-criminal_history">${d.criminal_history||''}</textarea></div>
+  </div>`,
+
+  victims: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Name</label><input id="f-name" value="${d.name||''}" placeholder="Full name"/></div>
+    <div class="form-group"><label>Gender</label><select id="f-gender">
+      ${['Male','Female','Other'].map(g=>`<option ${d.gender===g?'selected':''}>${g}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Age</label><input id="f-age" type="number" value="${d.age||''}" placeholder="Age"/></div>
+    <div class="form-group"><label>Contact</label><input id="f-contact" value="${d.contact||''}" placeholder="Phone number"/></div>
+  </div>`,
+
+  witnesses: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Name</label><input id="f-name" value="${d.name||''}" placeholder="Full name"/></div>
+    <div class="form-group"><label>Contact</label><input id="f-contact" value="${d.contact||''}" placeholder="Phone number"/></div>
+    <div class="form-group full"><label>Statement Summary</label><textarea id="f-statement_summary">${d.statement_summary||''}</textarea></div>
+  </div>`,
+
+  officers: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Name</label><input id="f-name" value="${d.name||''}" placeholder="Full name"/></div>
+    <div class="form-group"><label>Rank</label><input id="f-rank" value="${d.rank||''}" placeholder="e.g. Inspector"/></div>
+    <div class="form-group"><label>Badge Number</label><input id="f-badge_number" value="${d.badge_number||''}" placeholder="e.g. B123"/></div>
+    <div class="form-group"><label>Contact</label><input id="f-contact" value="${d.contact||''}" placeholder="Phone"/></div>
+    <div class="form-group full"><label>Station</label><select id="f-station_id">
+      ${state.stations.map(s=>`<option value="${s.station_id}" ${d.station_id==s.station_id?'selected':''}>${s.station_name}</option>`).join('')}
+    </select></div>
+  </div>`,
+
+  stations: (d={}) => `<div class="form-grid single">
+    <div class="form-group"><label>Station Name</label><input id="f-station_name" value="${d.station_name||''}" placeholder="Station name"/></div>
+    <div class="form-group"><label>Address</label><input id="f-address" value="${d.address||''}" placeholder="Full address"/></div>
+    <div class="form-group"><label>Contact</label><input id="f-contact" value="${d.contact||''}" placeholder="Phone/Landline"/></div>
+  </div>`,
+
+  assignments: (d={}) => `<div class="form-grid">
+    <div class="form-group"><label>Crime</label><select id="f-crime_id">
+      ${state.crimes.map(c=>`<option value="${c.crime_id}" ${d.crime_id==c.crime_id?'selected':''}>#${c.crime_id} - ${c.crime_type}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Officer</label><select id="f-officer_id">
+      ${state.officers.map(o=>`<option value="${o.officer_id}" ${d.officer_id==o.officer_id?'selected':''}>${o.name}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Assigned Date</label><input id="f-assigned_date" type="date" value="${d.assigned_date?d.assigned_date.split('T')[0]:''}"/></div>
+    <div class="form-group"><label>Status</label><select id="f-status">
+      ${['Active','Pending','Closed'].map(s=>`<option ${d.status===s?'selected':''}>${s}</option>`).join('')}
+    </select></div>
+  </div>`,
+
+  locations: (d={}) => `<div class="form-grid">
+    <div class="form-group full"><label>Address</label><input id="f-address" value="${d.address||''}" placeholder="Full address"/></div>
+    <div class="form-group"><label>Neighborhood</label><input id="f-neighborhood" value="${d.neighborhood||''}" placeholder="e.g. Central"/></div>
+    <div class="form-group"><label>Zone Classification</label><select id="f-zone_classification">
+      ${['Residential','Commercial','Industrial','Heritage','Educational'].map(z=>`<option ${d.zone_classification===z?'selected':''}>${z}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Latitude</label><input id="f-latitude" type="number" step="any" value="${d.latitude||''}"/></div>
+    <div class="form-group"><label>Longitude</label><input id="f-longitude" type="number" step="any" value="${d.longitude||''}"/></div>
+  </div>`,
+
+  categories: (d={}) => `<div class="form-grid single">
+    <div class="form-group"><label>Category Name</label><input id="f-category_name" value="${d.category_name||''}" placeholder="e.g. Property Crime"/></div>
+    <div class="form-group"><label>Description</label><textarea id="f-description">${d.description||''}</textarea></div>
+  </div>`,
+
+  laws: (d={}) => `<div class="form-grid single">
+    <div class="form-group"><label>Section Number</label><input id="f-section_number" value="${d.section_number||''}" placeholder="e.g. IPC 379"/></div>
+    <div class="form-group"><label>Description</label><textarea id="f-description">${d.description||''}</textarea></div>
+  </div>`,
+};
+
+const pageFields = {
+  crimes: ['crime_type','severity','date','time','location_id','category_id','description'],
+  suspects: ['name','gender','age','contact','criminal_history'],
+  victims: ['name','gender','age','contact'],
+  witnesses: ['name','contact','statement_summary'],
+  officers: ['name','rank','badge_number','contact','station_id'],
+  stations: ['station_name','address','contact'],
+  assignments: ['crime_id','officer_id','assigned_date','status'],
+  locations: ['address','neighborhood','zone_classification','latitude','longitude'],
+  categories: ['category_name','description'],
+  laws: ['section_number','description'],
+};
+
+// ─── MODAL LOGIC ──────────────────────────────────────────────────────────────
+async function preloadDropdowns() {
+  const [locs, cats, stns, offs, crs] = await Promise.all([
+    api('/locations'), api('/categories'), api('/stations'), api('/officers'), api('/crimes')
+  ]);
+  state.locations = locs || [];
+  state.categories = cats || [];
+  state.stations = stns || [];
+  state.officers = offs || [];
+  state.crimes = crs || [];
+}
+
+async function openAddModal() {
+  editingId = null;
+  if (currentPage === 'dashboard') {
+    document.getElementById('modal-title').textContent = 'What do you want to add?';
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        ${[['crimes','🔴','Crime'],['suspects','🕵️','Suspect'],['victims','🧑','Victim'],
+           ['witnesses','👁️','Witness'],['officers','👮','Officer'],['stations','🏢','Station'],
+           ['assignments','📋','Assignment'],['locations','📍','Location'],
+           ['categories','🏷️','Category'],['laws','⚖️','Law']].map(([page,icon,label]) =>
+          `<button onclick="navigate('${page}');closeModal();setTimeout(openAddModal,200);"
+            style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+                   padding:14px;cursor:pointer;color:var(--text);font-family:'Syne',sans-serif;
+                   font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;"
+            onmouseover="this.style.borderColor='var(--accent)'"
+            onmouseout="this.style.borderColor='var(--border)'">
+            <span style="font-size:20px">${icon}</span> ${label}
+          </button>`).join('')}
+      </div>`;
+    document.getElementById('modal-save-btn').style.display = 'none';
+    document.getElementById('modal-overlay').classList.add('open');
+    return;
+  }
+  document.getElementById('modal-save-btn').style.display = '';
+  await preloadDropdowns();
+  document.getElementById('modal-title').textContent = `Add ${currentPage.slice(0,-1).replace(/^\w/,c=>c.toUpperCase())}`;
+  document.getElementById('modal-body').innerHTML = forms[currentPage]({});
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+async function openEditModal(id) {
+  document.getElementById('modal-save-btn').style.display = '';
+  await preloadDropdowns();
+  const allData = await api(`/${currentPage}`);
+  if (!allData) return;
+  const keys = { crimes:'crime_id', suspects:'suspect_id', victims:'victim_id',
+    witnesses:'witness_id', officers:'officer_id', stations:'station_id',
+    assignments:'assignment_id', locations:'location_id', categories:'category_id', laws:'law_id' };
+  const record = allData.find(r => r[keys[currentPage]] == id);
+  if (!record) { showToast('Could not load record','error'); return; }
+  editingId = id;
+  document.getElementById('modal-title').textContent = `Edit Record #${id}`;
+  document.getElementById('modal-body').innerHTML = forms[currentPage](record);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+}
+
+function getFormData() {
+  const fields = pageFields[currentPage];
+  const data = {};
+  fields.forEach(f => {
+    const el = document.getElementById('f-' + f);
+    if (el) data[f] = el.value || null;
+  });
+  return data;
+}
+
+// ─── SAVE (with inline create-new support) ────────────────────────────────────
+async function saveRecord() {
+  const btn = document.getElementById('modal-save-btn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  // If on crimes page, handle inline new location / category creation first
+  if (currentPage === 'crimes' && !editingId) {
+    const locBlock = document.getElementById('new-location-block');
+    const catBlock = document.getElementById('new-category-block');
+
+    if (locBlock && locBlock.classList.contains('open')) {
+      const addr = document.getElementById('nl-address').value.trim();
+      if (!addr) {
+        showToast('Location address is required','error');
+        btn.innerHTML = 'Save'; btn.disabled = false; return;
+      }
+      const locRes = await api('/locations', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          address: addr,
+          neighborhood: document.getElementById('nl-neighborhood').value || null,
+          zone_classification: document.getElementById('nl-zone').value || null,
+          latitude: document.getElementById('nl-lat').value || null,
+          longitude: document.getElementById('nl-lng').value || null,
+        })
+      });
+      if (!locRes || locRes.error) {
+        showToast(locRes?.error || 'Failed to create location','error');
+        btn.innerHTML = 'Save'; btn.disabled = false; return;
+      }
+      // Re-fetch locations and inject the new id
+      const newLocs = await api('/locations');
+      state.locations = newLocs || [];
+      const created = newLocs && newLocs.find(l => l.address === addr);
+      if (created) {
+        const sel = document.getElementById('f-location_id');
+        if (sel) sel.value = created.location_id;
+      }
+      showToast(`Location "${addr}" created ✓`,'success');
+    }
+
+    if (catBlock && catBlock.classList.contains('open')) {
+      const name = document.getElementById('nc-name').value.trim();
+      if (!name) {
+        showToast('Category name is required','error');
+        btn.innerHTML = 'Save'; btn.disabled = false; return;
+      }
+      const catRes = await api('/categories', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          category_name: name,
+          description: document.getElementById('nc-desc').value || null,
+        })
+      });
+      if (!catRes || catRes.error) {
+        showToast(catRes?.error || 'Failed to create category','error');
+        btn.innerHTML = 'Save'; btn.disabled = false; return;
+      }
+      const newCats = await api('/categories');
+      state.categories = newCats || [];
+      const created = newCats && newCats.find(c => c.category_name === name);
+      if (created) {
+        const sel = document.getElementById('f-category_id');
+        if (sel) sel.value = created.category_id;
+      }
+      showToast(`Category "${name}" created ✓`,'success');
+    }
+  }
+
+  const data = getFormData();
+  let result;
+  if (editingId) {
+    result = await api(`/${currentPage}/${editingId}`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+  } else {
+    result = await api(`/${currentPage}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+  }
+
+  btn.innerHTML = 'Save';
+  btn.disabled = false;
+
+  if (result && !result.error) {
+    showToast(editingId ? 'Record updated!' : 'Record added!','success');
+    closeModal();
+    loadPage(currentPage);
+  } else {
+    showToast(result?.error || 'Operation failed','error');
+  }
+}
+
+async function deleteRecord(id) {
+  if (!confirm(`Delete record #${id}? This cannot be undone.`)) return;
+  const result = await api(`/${currentPage}/${id}`, {method:'DELETE'});
+  if (result && !result.error) { showToast('Record deleted','success'); loadPage(currentPage); }
+  else showToast(result?.error || 'Delete failed','error');
+}
+
+// ─── FILTER ───────────────────────────────────────────────────────────────────
+function filterTable(input, bodyId) {
+  const q = input.value.toLowerCase();
+  document.querySelectorAll(`#${bodyId} tr`).forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✅ ':'❌ ') + msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadDashboard();
+
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+</script>
+</body>
+</html>
